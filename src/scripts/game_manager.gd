@@ -54,6 +54,7 @@ var tapet_active: bool = false
 var pending_false_tap: bool = false
 var pending_valid_tap: bool = false
 var pending_cpu_tap_index: int = -1
+var pending_penalty_owner: int = -1
 
 var suit_names: Array[String] = ["bastos", "copes", "espases", "oros"]
 var card_back_texture: Texture2D
@@ -73,6 +74,7 @@ func _ready() -> void:
 	tap_timer.timeout.connect(_on_cpu_tap_timer_timeout)
 	center_card.gui_input.connect(_on_center_pile_gui_input)
 	center_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	pile_overlay.resized.connect(_update_player_pile_panels)
 	var placeholder_style: StyleBoxFlat = StyleBoxFlat.new()
 	placeholder_style.bg_color = Color(0.0, 0.0, 0.0, 0.08)
 	placeholder_style.border_width_left = 3
@@ -85,7 +87,7 @@ func _ready() -> void:
 	placeholder_style.corner_radius_bottom_left = 14
 	placeholder_style.corner_radius_bottom_right = 14
 	center_placeholder.add_theme_stylebox_override("panel", placeholder_style)
-	card_back_texture = load("res://assets/cards/spanish/card_back.svg")
+	card_back_texture = load("res://assets/cards/spanish/reverso.png")
 	player_pile_card.texture = card_back_texture
 	_set_empty_center_pile()
 	center_card.visible = true
@@ -279,6 +281,7 @@ func _start_game() -> void:
 	pending_false_tap = false
 	pending_valid_tap = false
 	pending_cpu_tap_index = -1
+	pending_penalty_owner = -1
 	cpu_timer.stop()
 	round_result_timer.stop()
 	tap_timer.stop()
@@ -302,6 +305,9 @@ func _start_game() -> void:
 		player_piles[i % player_count].append(deck[i])
 
 	active_index = 0
+	call_deferred("_start_game_layout")
+
+func _start_game_layout() -> void:
 	_update_player_pile_panels()
 	_begin_turn()
 
@@ -309,11 +315,12 @@ func _begin_turn() -> void:
 	if game_finished:
 		return
 	_remove_empty_players()
-	if _check_winner():
-		return
 
 	if in_penalty and player_piles[active_index].is_empty():
-		_resolve_penalty_failure(penalty_owner)
+		_schedule_penalty_resolution(penalty_owner)
+		return
+
+	if _check_winner():
 		return
 
 	if not player_active[active_index]:
@@ -426,6 +433,8 @@ func _handle_center_pile_tap(player_index: int) -> void:
 		return
 
 	if tapet_active:
+		pending_penalty_owner = -1
+		round_result_timer.stop()
 		var collected: Array = center_pile.duplicate()
 		var collected_count: int = collected.size()
 		player_piles[player_index] = collected + player_piles[player_index].duplicate()
@@ -459,6 +468,8 @@ func _handle_center_pile_tap(player_index: int) -> void:
 	_punish_false_tap(player_index)
 
 func _punish_false_tap(player_index: int) -> void:
+	pending_penalty_owner = -1
+	round_result_timer.stop()
 	var distributed_count: int = 0
 	for i in range(player_count):
 		if i == player_index or not player_active[i]:
@@ -572,7 +583,17 @@ func _start_penalty(owner: int, rank: int) -> void:
 	_update_game_ui()
 	_begin_turn()
 
+func _schedule_penalty_resolution(owner: int) -> void:
+	pending_penalty_owner = owner
+	cpu_timer.stop()
+	round_result_timer.stop()
+	status_label.text = "L’últim jugador no té cartes. Hi ha una pausa abans de resoldre la ronda."
+	_update_game_ui()
+	_schedule_cpu_tap_check()
+	round_result_timer.start(1.25)
+
 func _resolve_penalty_failure(owner: int) -> void:
+	pending_penalty_owner = -1
 	status_label.text = "No s’ha superat la penalització. El jugador %d s’emporta la taula." % (owner + 1)
 	var collected: Array = center_pile.duplicate()
 	var collected_count: int = collected.size()
@@ -596,6 +617,11 @@ func _resolve_penalty_failure(owner: int) -> void:
 	round_result_timer.start(1.25)
 
 func _on_round_result_timer_timeout() -> void:
+	if pending_penalty_owner >= 0:
+		var penalty_owner_index: int = pending_penalty_owner
+		pending_penalty_owner = -1
+		_resolve_penalty_failure(penalty_owner_index)
+		return
 	_show_round_result(pending_round_owner, pending_collected_count)
 
 func _show_round_result(owner: int, collected_count: int) -> void:
@@ -633,6 +659,7 @@ func _on_next_round_pressed() -> void:
 	tapet_active = false
 	pending_false_tap = false
 	pending_valid_tap = false
+	pending_penalty_owner = -1
 	_begin_turn()
 
 func _next_active_index(from_index: int) -> int:
@@ -649,6 +676,8 @@ func _remove_empty_players() -> void:
 			player_active[i] = false
 
 func _check_winner() -> bool:
+	if tapet_active:
+		return false
 	var winner_count: int = 0
 	var winner_index: int = -1
 	for i in range(player_count):
@@ -667,7 +696,7 @@ func _check_winner() -> bool:
 	return false
 
 func _card_texture(card: Dictionary) -> Texture2D:
-	var path: String = "res://assets/cards/spanish/card_%s_%d.svg" % [card["suit"], card["rank"]]
+	var path: String = "res://assets/cards/spanish/card_%s_%d.png" % [card["suit"], card["rank"]]
 	return load(path)
 
 func _set_empty_center_pile() -> void:
@@ -690,6 +719,8 @@ func _play_card_sound() -> void:
 		playback.push_frame(Vector2(sample, sample))
 
 func _update_player_pile_panels() -> void:
+	if pile_overlay.size.x < 480 or pile_overlay.size.y < 480:
+		return
 	var panel_padding: float = 24.0
 	var panel_size: Vector2 = Vector2(220, 220)
 	var side_positions: Array[Vector2] = _player_side_positions(panel_padding, panel_size)
