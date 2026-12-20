@@ -1,0 +1,322 @@
+[gd_scene format=3 uid="uid://df5m3hw1hq8fx"]
+
+[ext_resource type="Script" uid="uid://b6yq0h442yufh" path="res://src/scripts/game_manager.gd" id="1_d82bj"]
+
+[node name="GameManager" type="Control" unique_id=727588259]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_d82bj")
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CenterContainer" type="CenterContainer" parent="SafeMargin"]
+layout_mode = 2
+
+[node name="MenuButtons" type="VBoxContainer" parent="SafeMargin/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="PlayButton" type="Button" parent="SafeMargin/CenterContainer/MenuButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Jugar"
+
+[node name="HelpButton" type="Button" parent="SafeMargin/CenterContainer/MenuButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Ajuda"
+
+[node name="ExitButton" type="Button" parent="SafeMargin/CenterContainer/MenuButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Sortir"
+
+[node name="SetupPanel" type="MarginContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CenterContainer" type="CenterContainer" parent="SetupPanel"]
+layout_mode = 2
+
+[node name="SetupContent" type="VBoxContainer" parent="SetupPanel/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Title" type="Label" parent="SetupPanel/CenterContainer/SetupContent"]
+layout_mode = 2
+text = "Configura la partida"
+horizontal_alignment = 1
+
+[node name="PlayerCountRow" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="PlayerCountLabel" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerCountRow"]
+layout_mode = 2
+text = "Jugadors:"
+
+[node name="DecreasePlayersButton" type="Button" parent="SetupPanel/CenterContainer/SetupContent/PlayerCountRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+text = "-"
+
+[node name="PlayerCountValue" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerCountRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 48)
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IncreasePlayersButton" type="Button" parent="SetupPanel/CenterContainer/SetupContent/PlayerCountRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+text = "+"
+
+[node name="PlayerRows" type="VBoxContainer" parent="SetupPanel/CenterContainer/SetupContent"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Player1Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Player1Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player1Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Jugador 1"
+
+[node name="Player1Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player1Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 48)
+
+[node name="Player2Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Player2Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player2Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Jugador 2"
+
+[node name="Player2Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player2Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 48)
+
+[node name="Player3Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+visible = false
+
+[node name="Player3Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player3Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Jugador 3"
+
+[node name="Player3Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player3Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 48)
+
+[node name="Player4Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+visible = false
+
+[node name="Player4Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player4Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Jugador 4"
+
+[node name="Player4Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player4Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 48)
+
+[node name="SetupActions" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BackButton" type="Button" parent="SetupPanel/CenterContainer/SetupContent/SetupActions"]
+layout_mode = 2
+custom_minimum_size = Vector2(100, 56)
+text = "Enrere"
+
+[node name="StartButton" type="Button" parent="SetupPanel/CenterContainer/SetupContent/SetupActions"]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 56)
+text = "Començar"
+
+[node name="GamePanel" type="MarginContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="GameContent" type="VBoxContainer" parent="GamePanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PileOverlay" type="Control" parent="GamePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = -1
+
+[node name="TurnLabel" type="Label" parent="GamePanel/GameContent"]
+layout_mode = 2
+text = "Torn del Jugador 1"
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="GamePanel/GameContent"]
+layout_mode = 2
+text = "Tira una carta"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CardsRow" type="HBoxContainer" parent="GamePanel/GameContent"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="PileColumn" type="VBoxContainer" parent="GamePanel/GameContent/CardsRow"]
+layout_mode = 2
+alignment = 1
+
+[node name="PileLabel" type="Label" parent="GamePanel/GameContent/CardsRow/PileColumn"]
+layout_mode = 2
+text = "El teu piló"
+horizontal_alignment = 1
+
+[node name="PlayerPileCard" type="TextureRect" parent="GamePanel/GameContent/CardsRow/PileColumn"]
+layout_mode = 2
+custom_minimum_size = Vector2(132, 203)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PlayerPileCount" type="Label" parent="GamePanel/GameContent/CardsRow/PileColumn"]
+layout_mode = 2
+text = "0 cartes"
+horizontal_alignment = 1
+
+[node name="CenterColumn" type="VBoxContainer" parent="GamePanel/GameContent/CardsRow"]
+layout_mode = 2
+alignment = 1
+
+[node name="CenterLabel" type="Label" parent="GamePanel/GameContent/CardsRow/CenterColumn"]
+layout_mode = 2
+text = "Taula"
+horizontal_alignment = 1
+
+[node name="CenterCard" type="TextureRect" parent="GamePanel/GameContent/CardsRow/CenterColumn"]
+layout_mode = 2
+custom_minimum_size = Vector2(132, 203)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CenterCount" type="Label" parent="GamePanel/GameContent/CardsRow/CenterColumn"]
+layout_mode = 2
+text = "0 cartes"
+horizontal_alignment = 1
+
+[node name="PlayerCounts" type="Label" parent="GamePanel/GameContent"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DrawButton" type="Button" parent="GamePanel/GameContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+size_flags_horizontal = 4
+text = "Tirar carta"
+
+[node name="RoundResultPanel" type="MarginContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="RoundResultBackdrop" type="ColorRect" parent="RoundResultPanel"]
+layout_mode = 2
+color = Color(0.0352941, 0.0470588, 0.0823529, 0.92)
+
+[node name="RoundResultCenter" type="CenterContainer" parent="RoundResultPanel"]
+layout_mode = 2
+
+[node name="RoundResultCard" type="PanelContainer" parent="RoundResultPanel/RoundResultCenter"]
+layout_mode = 2
+
+[node name="RoundResultContent" type="VBoxContainer" parent="RoundResultPanel/RoundResultCenter/RoundResultCard"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RoundResultTitle" type="Label" parent="RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent"]
+layout_mode = 2
+text = "Fi de la ronda"
+horizontal_alignment = 1
+
+[node name="RoundResultLabel" type="Label" parent="RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent"]
+layout_mode = 2
+text = "El jugador 1 guanya 0 cartes."
+horizontal_alignment = 1
+autowrap_mode = 3
+custom_minimum_size = Vector2(280, 48)
+
+[node name="NextRoundButton" type="Button" parent="RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Següent ronda"
+
+[node name="CpuTimer" type="Timer" parent="."]
+one_shot = true
+
+[node name="RoundResultTimer" type="Timer" parent="."]
+one_shot = true
+
+[node name="HelpDialog" type="AcceptDialog" parent="."]
+title = "Ajuda"
+dialog_text = "Benvingut/da al Tapet!\n\n- Es reparteixen totes les cartes.\n- Cada jugador tira per torn la carta superior del seu piló.\n- El 10 obliga a tirar 1 carta especial.\n- L'11 obliga a tirar-ne 2, el 12 a 3 i l'1 a 4.\n- Les cartes especials són el 10, 11, 12 i 1.\n- Si no se supera la penalització, el jugador que la va fer s'emporta la taula.\n- Guanya qui es queda amb totes les cartes."
