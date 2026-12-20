@@ -115,6 +115,11 @@ text = "Jugador 1"
 layout_mode = 2
 custom_minimum_size = Vector2(140, 48)
 
+[node name="Player1Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player1Row"]
+layout_mode = 2
+visible = false
+custom_minimum_size = Vector2(140, 48)
+
 [node name="Player2Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -126,6 +131,11 @@ text = "Jugador 2"
 
 [node name="Player2Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player2Row"]
 layout_mode = 2
+custom_minimum_size = Vector2(140, 48)
+
+[node name="Player2Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player2Row"]
+layout_mode = 2
+visible = false
 custom_minimum_size = Vector2(140, 48)
 
 [node name="Player3Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
@@ -142,6 +152,11 @@ text = "Jugador 3"
 layout_mode = 2
 custom_minimum_size = Vector2(140, 48)
 
+[node name="Player3Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player3Row"]
+layout_mode = 2
+visible = false
+custom_minimum_size = Vector2(140, 48)
+
 [node name="Player4Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -154,6 +169,11 @@ text = "Jugador 4"
 
 [node name="Player4Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player4Row"]
 layout_mode = 2
+custom_minimum_size = Vector2(140, 48)
+
+[node name="Player4Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player4Row"]
+layout_mode = 2
+visible = false
 custom_minimum_size = Vector2(140, 48)
 
 [node name="SetupActions" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent"]
@@ -179,10 +199,21 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="TableBackground" type="ColorRect" parent="GamePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = -2
+color = Color(0.0470588, 0.317647, 0.164706, 1)
 
 [node name="GameContent" type="VBoxContainer" parent="GamePanel"]
 layout_mode = 2
@@ -193,10 +224,48 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 z_index = -1
+
+[node name="CenterPlaceholder" type="PanelContainer" parent="GamePanel/PileOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -90.0
+offset_top = -137.5
+offset_right = 90.0
+offset_bottom = 137.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = 1
+
+[node name="CenterCard" type="TextureRect" parent="GamePanel/PileOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -90.0
+offset_top = -137.5
+offset_right = 90.0
+offset_bottom = 137.5
+grow_horizontal = 2
+grow_vertical = 2
+custom_minimum_size = Vector2(180, 275)
+expand_mode = 1
+stretch_mode = 5
+z_index = 2
 
 [node name="TurnLabel" type="Label" parent="GamePanel/GameContent"]
 layout_mode = 2
@@ -215,6 +284,7 @@ theme_override_constants/separation = 24
 alignment = 1
 
 [node name="PileColumn" type="VBoxContainer" parent="GamePanel/GameContent/CardsRow"]
+visible = false
 layout_mode = 2
 alignment = 1
 
@@ -234,37 +304,11 @@ layout_mode = 2
 text = "0 cartes"
 horizontal_alignment = 1
 
-[node name="CenterColumn" type="VBoxContainer" parent="GamePanel/GameContent/CardsRow"]
-layout_mode = 2
-alignment = 1
-
-[node name="CenterLabel" type="Label" parent="GamePanel/GameContent/CardsRow/CenterColumn"]
-layout_mode = 2
-text = "Taula"
-horizontal_alignment = 1
-
-[node name="CenterCard" type="TextureRect" parent="GamePanel/GameContent/CardsRow/CenterColumn"]
-layout_mode = 2
-custom_minimum_size = Vector2(132, 203)
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CenterCount" type="Label" parent="GamePanel/GameContent/CardsRow/CenterColumn"]
-layout_mode = 2
-text = "0 cartes"
-horizontal_alignment = 1
-
 [node name="PlayerCounts" type="Label" parent="GamePanel/GameContent"]
 layout_mode = 2
 text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
-
-[node name="DrawButton" type="Button" parent="GamePanel/GameContent"]
-layout_mode = 2
-custom_minimum_size = Vector2(220, 64)
-size_flags_horizontal = 4
-text = "Tirar carta"
 
 [node name="RoundResultPanel" type="MarginContainer" parent="."]
 visible = false
@@ -315,6 +359,9 @@ text = "Següent ronda"
 one_shot = true
 
 [node name="RoundResultTimer" type="Timer" parent="."]
+one_shot = true
+
+[node name="TapTimer" type="Timer" parent="."]
 one_shot = true
 
 [node name="HelpDialog" type="AcceptDialog" parent="."]
