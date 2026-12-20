@@ -55,6 +55,7 @@ var pending_false_tap: bool = false
 var pending_valid_tap: bool = false
 var pending_cpu_tap_index: int = -1
 var pending_penalty_owner: int = -1
+var victory_sound_player: AudioStreamPlayer
 
 var suit_names: Array[String] = ["bastos", "copes", "espases", "oros"]
 var card_back_texture: Texture2D
@@ -99,6 +100,14 @@ func _ready() -> void:
 	card_sound_player.stream = card_sound_generator
 	card_sound_player.volume_db = -8.0
 	add_child(card_sound_player)
+	victory_sound_player = AudioStreamPlayer.new()
+	victory_sound_player.name = "VictorySoundPlayer"
+	var victory_sound_generator: AudioStreamGenerator = AudioStreamGenerator.new()
+	victory_sound_generator.mix_rate = 22050.0
+	victory_sound_generator.buffer_length = 1.25
+	victory_sound_player.stream = victory_sound_generator
+	victory_sound_player.volume_db = -6.0
+	add_child(victory_sound_player)
 
 	var result_style: StyleBoxFlat = StyleBoxFlat.new()
 	result_style.bg_color = Color("#f7f1df")
@@ -459,6 +468,8 @@ func _handle_center_pile_tap(player_index: int) -> void:
 			player_index + 1,
 			collected_count,
 		]
+		if player_types[player_index] == "Humà":
+			_play_victory_sound()
 		next_round_button.text = "Següent ronda"
 		center_card.visible = false
 		center_placeholder.visible = false
@@ -633,25 +644,31 @@ func _show_round_result(owner: int, collected_count: int) -> void:
 		owner + 1,
 		collected_count,
 	]
+	if owner < player_types.size() and player_types[owner] == "Humà":
+		_play_victory_sound()
 	center_card.visible = false
 	center_placeholder.visible = false
 	round_result_panel.visible = true
 
 func _on_next_round_pressed() -> void:
 	round_result_panel.visible = false
-	center_card.visible = true
-	center_pile.clear()
-	_set_empty_center_pile()
-	center_placeholder.visible = center_pile.is_empty()
 	next_round_button.text = "Següent ronda"
 	if pending_false_tap:
 		pending_false_tap = false
 		pending_round_owner = -1
+		center_card.visible = true
+		if center_pile.is_empty():
+			_set_empty_center_pile()
+		else:
+			center_card.texture = _card_texture(center_pile[-1])
+			center_placeholder.visible = false
 		status_label.text = "Continua la ronda."
 		_update_game_ui()
 		_begin_turn()
 		return
 
+	center_card.visible = true
+	center_pile.clear()
 	_set_empty_center_pile()
 	status_label.text = "Comença la següent ronda."
 	pending_round_owner = -1
@@ -691,6 +708,8 @@ func _check_winner() -> bool:
 		if winner_index >= 0:
 			turn_label.text = "Ha guanyat el jugador %d" % (winner_index + 1)
 			status_label.text = "El Jugador %d es queda amb totes les cartes." % (winner_index + 1)
+			if winner_index < player_types.size() and player_types[winner_index] == "Humà":
+				_play_victory_sound()
 		_update_game_ui()
 		return true
 	return false
@@ -716,6 +735,28 @@ func _play_card_sound() -> void:
 		var tone: float = sin(TAU * 180.0 * i / 22050.0)
 		var click: float = sin(TAU * 520.0 * i / 22050.0) * 0.25
 		var sample: float = (tone + click) * envelope * 0.35
+		playback.push_frame(Vector2(sample, sample))
+
+func _play_victory_sound() -> void:
+	victory_sound_player.play()
+	var playback: AudioStreamGeneratorPlayback = victory_sound_player.get_stream_playback()
+	if playback == null:
+		return
+
+	var mix_rate: float = 22050.0
+	var sample_count: int = int(mix_rate * 1.20)
+	var note_frequencies: Array[float] = [523.25, 659.25, 783.99, 1046.50]
+	var note_duration: float = 0.22
+	for i in range(sample_count):
+		var time: float = float(i) / mix_rate
+		var note_index: int = min(int(time / note_duration), note_frequencies.size() - 1)
+		var note_time: float = time - float(note_index) * note_duration
+		var frequency: float = note_frequencies[note_index]
+		var envelope: float = min(note_time * 20.0, 1.0)
+		envelope *= max(1.0 - note_time / note_duration, 0.0)
+		var tone: float = sin(TAU * frequency * note_time)
+		var overtone: float = sin(TAU * frequency * 2.0 * note_time) * 0.25
+		var sample: float = (tone + overtone) * envelope * 0.32
 		playback.push_frame(Vector2(sample, sample))
 
 func _update_player_pile_panels() -> void:
