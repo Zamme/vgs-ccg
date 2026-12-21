@@ -11,6 +11,17 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_d82bj")
 
+[node name="DefaultTableBackground" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = -100
+color = Color(0.0470588, 0.317647, 0.164706, 1)
+
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -28,23 +39,34 @@ layout_mode = 2
 
 [node name="MenuButtons" type="VBoxContainer" parent="SafeMargin/CenterContainer"]
 layout_mode = 2
-theme_override_constants/separation = 16
+size_flags_horizontal = 3
+theme_override_constants/separation = 20
 alignment = 1
+
+[node name="MenuTitle" type="Label" parent="SafeMargin/CenterContainer/MenuButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tapet"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="PlayButton" type="Button" parent="SafeMargin/CenterContainer/MenuButtons"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 64)
-text = "Jugar"
+custom_minimum_size = Vector2(240, 72)
+tooltip_text = "Jugar"
+text = "▶"
 
 [node name="HelpButton" type="Button" parent="SafeMargin/CenterContainer/MenuButtons"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 64)
-text = "Ajuda"
+custom_minimum_size = Vector2(240, 72)
+tooltip_text = "Ajuda"
+text = "❓"
 
 [node name="ExitButton" type="Button" parent="SafeMargin/CenterContainer/MenuButtons"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 64)
-text = "Sortir"
+custom_minimum_size = Vector2(240, 72)
+tooltip_text = "Sortir"
+text = "⏻"
 
 [node name="SetupPanel" type="MarginContainer" parent="."]
 visible = false
@@ -64,18 +86,23 @@ layout_mode = 2
 
 [node name="SetupContent" type="VBoxContainer" parent="SetupPanel/CenterContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 16
 alignment = 1
 
 [node name="Title" type="Label" parent="SetupPanel/CenterContainer/SetupContent"]
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Configura la partida"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="PlayerCountRow" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent"]
+[node name="PlayerCountRow" type="GridContainer" parent="SetupPanel/CenterContainer/SetupContent"]
 layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
+columns = 4
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 
 [node name="PlayerCountLabel" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerCountRow"]
 layout_mode = 2
@@ -98,88 +125,118 @@ layout_mode = 2
 custom_minimum_size = Vector2(48, 48)
 text = "+"
 
-[node name="PlayerRows" type="VBoxContainer" parent="SetupPanel/CenterContainer/SetupContent"]
+[node name="PlayerRowsScroll" type="ScrollContainer" parent="SetupPanel/CenterContainer/SetupContent"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 260)
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="PlayerRows" type="VBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="Player1Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+[node name="Player1Row" type="GridContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_horizontal = 3
+columns = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 
-[node name="Player1Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player1Row"]
+[node name="Player1Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player1Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Jugador 1"
 
-[node name="Player1Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player1Row"]
+[node name="Player1Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player1Row"]
 layout_mode = 2
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="Player1Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player1Row"]
+[node name="Player1Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player1Row"]
 layout_mode = 2
 visible = false
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="Player2Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+[node name="Player2Row" type="GridContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_horizontal = 3
+columns = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 
-[node name="Player2Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player2Row"]
+[node name="Player2Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player2Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Jugador 2"
 
-[node name="Player2Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player2Row"]
+[node name="Player2Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player2Row"]
 layout_mode = 2
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="Player2Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player2Row"]
+[node name="Player2Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player2Row"]
 layout_mode = 2
 visible = false
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="Player3Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+[node name="Player3Row" type="GridContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_horizontal = 3
+columns = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 visible = false
 
-[node name="Player3Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player3Row"]
+[node name="Player3Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player3Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Jugador 3"
 
-[node name="Player3Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player3Row"]
+[node name="Player3Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player3Row"]
 layout_mode = 2
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="Player3Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player3Row"]
+[node name="Player3Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player3Row"]
 layout_mode = 2
 visible = false
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="Player4Row" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows"]
+[node name="Player4Row" type="GridContainer" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_horizontal = 3
+columns = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 visible = false
 
-[node name="Player4Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player4Row"]
+[node name="Player4Label" type="Label" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player4Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Jugador 4"
 
-[node name="Player4Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player4Row"]
+[node name="Player4Type" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player4Row"]
 layout_mode = 2
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="Player4Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRows/Player4Row"]
+[node name="Player4Difficulty" type="OptionButton" parent="SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player4Row"]
 layout_mode = 2
 visible = false
 custom_minimum_size = Vector2(140, 48)
+size_flags_horizontal = 3
 
-[node name="SetupActions" type="HBoxContainer" parent="SetupPanel/CenterContainer/SetupContent"]
+[node name="SetupActions" type="GridContainer" parent="SetupPanel/CenterContainer/SetupContent"]
 layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
+columns = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 
 [node name="BackButton" type="Button" parent="SetupPanel/CenterContainer/SetupContent/SetupActions"]
 layout_mode = 2
@@ -310,6 +367,22 @@ text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="ExitMatchButton" type="Button" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 204.0
+offset_bottom = 72.0
+grow_horizontal = 1
+grow_vertical = 1
+custom_minimum_size = Vector2(180, 48)
+z_index = 10
+text = "Tornar al menú"
+
 [node name="RoundResultPanel" type="MarginContainer" parent="."]
 visible = false
 layout_mode = 1
@@ -354,6 +427,61 @@ custom_minimum_size = Vector2(280, 48)
 layout_mode = 2
 custom_minimum_size = Vector2(220, 64)
 text = "Següent ronda"
+
+[node name="RoundResultMenuButton" type="Button" parent="RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Tornar al menú"
+
+[node name="VictoryPanel" type="MarginContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VictoryBackdrop" type="ColorRect" parent="VictoryPanel"]
+layout_mode = 2
+color = Color(0.0352941, 0.0470588, 0.0823529, 0.94)
+
+[node name="VictoryCenter" type="CenterContainer" parent="VictoryPanel"]
+layout_mode = 2
+
+[node name="VictoryCard" type="PanelContainer" parent="VictoryPanel/VictoryCenter"]
+layout_mode = 2
+
+[node name="VictoryContent" type="VBoxContainer" parent="VictoryPanel/VictoryCenter/VictoryCard"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="VictoryTitle" type="Label" parent="VictoryPanel/VictoryCenter/VictoryCard/VictoryContent"]
+layout_mode = 2
+text = "Felicitats!"
+horizontal_alignment = 1
+
+[node name="VictoryLabel" type="Label" parent="VictoryPanel/VictoryCenter/VictoryCard/VictoryContent"]
+layout_mode = 2
+text = "Ha guanyat el jugador 1"
+horizontal_alignment = 1
+autowrap_mode = 3
+custom_minimum_size = Vector2(280, 48)
+
+[node name="PlayAgainButton" type="Button" parent="VictoryPanel/VictoryCenter/VictoryCard/VictoryContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Una altra partida"
+
+[node name="VictoryMenuButton" type="Button" parent="VictoryPanel/VictoryCenter/VictoryCard/VictoryContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 64)
+text = "Tornar al menú"
 
 [node name="CpuTimer" type="Timer" parent="."]
 one_shot = true

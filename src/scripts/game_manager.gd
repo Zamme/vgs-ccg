@@ -3,12 +3,20 @@ class_name GameManager extends Control
 @onready var play_button: Button = $SafeMargin/CenterContainer/MenuButtons/PlayButton
 @onready var help_button: Button = $SafeMargin/CenterContainer/MenuButtons/HelpButton
 @onready var exit_button: Button = $SafeMargin/CenterContainer/MenuButtons/ExitButton
+@onready var menu_title_label: Label = $SafeMargin/CenterContainer/MenuButtons/MenuTitle
+@onready var menu_buttons_container: VBoxContainer = $SafeMargin/CenterContainer/MenuButtons
 @onready var help_dialog: AcceptDialog = $HelpDialog
 @onready var menu_panel: CenterContainer = $SafeMargin/CenterContainer
 @onready var setup_panel: MarginContainer = $SetupPanel
+@onready var setup_content: VBoxContainer = $SetupPanel/CenterContainer/SetupContent
+@onready var player_rows_scroll: ScrollContainer = $SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll
+@onready var setup_title_label: Label = $SetupPanel/CenterContainer/SetupContent/Title
+@onready var player_count_label: Label = $SetupPanel/CenterContainer/SetupContent/PlayerCountRow/PlayerCountLabel
+@onready var player_count_row: GridContainer = $SetupPanel/CenterContainer/SetupContent/PlayerCountRow
 @onready var decrease_players_button: Button = $SetupPanel/CenterContainer/SetupContent/PlayerCountRow/DecreasePlayersButton
 @onready var increase_players_button: Button = $SetupPanel/CenterContainer/SetupContent/PlayerCountRow/IncreasePlayersButton
 @onready var player_count_value: Label = $SetupPanel/CenterContainer/SetupContent/PlayerCountRow/PlayerCountValue
+@onready var setup_actions: GridContainer = $SetupPanel/CenterContainer/SetupContent/SetupActions
 @onready var back_button: Button = $SetupPanel/CenterContainer/SetupContent/SetupActions/BackButton
 @onready var start_button: Button = $SetupPanel/CenterContainer/SetupContent/SetupActions/StartButton
 @onready var game_panel: MarginContainer = $GamePanel
@@ -25,12 +33,20 @@ class_name GameManager extends Control
 @onready var round_result_label: Label = $RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent/RoundResultLabel
 @onready var round_result_title: Label = $RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent/RoundResultTitle
 @onready var next_round_button: Button = $RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent/NextRoundButton
+@onready var round_result_menu_button: Button = $RoundResultPanel/RoundResultCenter/RoundResultCard/RoundResultContent/RoundResultMenuButton
+@onready var victory_panel: MarginContainer = $VictoryPanel
+@onready var victory_card: PanelContainer = $VictoryPanel/VictoryCenter/VictoryCard
+@onready var victory_title: Label = $VictoryPanel/VictoryCenter/VictoryCard/VictoryContent/VictoryTitle
+@onready var victory_label: Label = $VictoryPanel/VictoryCenter/VictoryCard/VictoryContent/VictoryLabel
+@onready var play_again_button: Button = $VictoryPanel/VictoryCenter/VictoryCard/VictoryContent/PlayAgainButton
+@onready var victory_menu_button: Button = $VictoryPanel/VictoryCenter/VictoryCard/VictoryContent/VictoryMenuButton
+@onready var exit_match_button: Button = $ExitMatchButton
 @onready var cpu_timer: Timer = $CpuTimer
 @onready var round_result_timer: Timer = $RoundResultTimer
 @onready var tap_timer: Timer = $TapTimer
 
 var player_count: int = 2
-var player_rows: Array[HBoxContainer] = []
+var player_rows: Array[GridContainer] = []
 var player_type_options: Array[OptionButton] = []
 var cpu_difficulty_options: Array[OptionButton] = []
 var player_types: Array[String] = []
@@ -56,6 +72,7 @@ var pending_valid_tap: bool = false
 var pending_cpu_tap_index: int = -1
 var pending_penalty_owner: int = -1
 var victory_sound_player: AudioStreamPlayer
+var false_tap_sound_player: AudioStreamPlayer
 
 var suit_names: Array[String] = ["bastos", "copes", "espases", "oros"]
 var card_back_texture: Texture2D
@@ -70,9 +87,14 @@ func _ready() -> void:
 	back_button.pressed.connect(_on_setup_back_pressed)
 	start_button.pressed.connect(_on_start_pressed)
 	next_round_button.pressed.connect(_on_next_round_pressed)
+	play_again_button.pressed.connect(_on_play_again_pressed)
+	victory_menu_button.pressed.connect(_on_exit_match_pressed)
+	exit_match_button.pressed.connect(_on_exit_match_pressed)
+	round_result_menu_button.pressed.connect(_on_exit_match_pressed)
 	cpu_timer.timeout.connect(_on_cpu_timer_timeout)
 	round_result_timer.timeout.connect(_on_round_result_timer_timeout)
 	tap_timer.timeout.connect(_on_cpu_tap_timer_timeout)
+	resized.connect(_on_ui_resized)
 	center_card.gui_input.connect(_on_center_pile_gui_input)
 	center_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	pile_overlay.resized.connect(_update_player_pile_panels)
@@ -108,6 +130,14 @@ func _ready() -> void:
 	victory_sound_player.stream = victory_sound_generator
 	victory_sound_player.volume_db = -6.0
 	add_child(victory_sound_player)
+	false_tap_sound_player = AudioStreamPlayer.new()
+	false_tap_sound_player.name = "FalseTapSoundPlayer"
+	var false_tap_sound_generator: AudioStreamGenerator = AudioStreamGenerator.new()
+	false_tap_sound_generator.mix_rate = 22050.0
+	false_tap_sound_generator.buffer_length = 0.55
+	false_tap_sound_player.stream = false_tap_sound_generator
+	false_tap_sound_player.volume_db = -4.0
+	add_child(false_tap_sound_player)
 
 	var result_style: StyleBoxFlat = StyleBoxFlat.new()
 	result_style.bg_color = Color("#f7f1df")
@@ -127,10 +157,14 @@ func _ready() -> void:
 	round_result_card.add_theme_stylebox_override("panel", result_style)
 	round_result_title.add_theme_color_override("font_color", Color("#222222"))
 	round_result_label.add_theme_color_override("font_color", Color("#222222"))
+	victory_card.add_theme_stylebox_override("panel", result_style)
+	victory_title.add_theme_color_override("font_color", Color("#222222"))
+	victory_label.add_theme_color_override("font_color", Color("#222222"))
+	_style_main_menu()
 
 	for i in range(4):
-		var row: HBoxContainer = get_node(
-			"SetupPanel/CenterContainer/SetupContent/PlayerRows/Player%dRow" % (i + 1)
+		var row: GridContainer = get_node(
+			"SetupPanel/CenterContainer/SetupContent/PlayerRowsScroll/PlayerRows/Player%dRow" % (i + 1)
 		)
 		var options: OptionButton = row.get_node("Player%dType" % (i + 1))
 		options.clear()
@@ -151,6 +185,8 @@ func _ready() -> void:
 		player_type_options.append(options)
 		cpu_difficulty_options.append(difficulty)
 
+	_style_setup_menu()
+	_apply_responsive_ui()
 	_update_player_count()
 	_create_player_pile_panels()
 
@@ -163,7 +199,7 @@ func _on_play_pressed() -> void:
 	setup_panel.visible = true
 
 func _on_decrease_players_pressed() -> void:
-	player_count = maxi(1, player_count - 1)
+	player_count = maxi(2, player_count - 1)
 	_update_player_count()
 
 func _on_increase_players_pressed() -> void:
@@ -172,7 +208,7 @@ func _on_increase_players_pressed() -> void:
 
 func _update_player_count() -> void:
 	player_count_value.text = str(player_count)
-	decrease_players_button.disabled = player_count <= 1
+	decrease_players_button.disabled = player_count <= 2
 	increase_players_button.disabled = player_count >= 4
 
 	for i in range(player_rows.size()):
@@ -280,6 +316,7 @@ func _create_player_pile_panels() -> void:
 func _start_game() -> void:
 	setup_panel.visible = false
 	game_panel.visible = true
+	exit_match_button.visible = true
 	game_finished = false
 	in_penalty = false
 	penalty_owner = -1
@@ -295,6 +332,7 @@ func _start_game() -> void:
 	round_result_timer.stop()
 	tap_timer.stop()
 	round_result_panel.visible = false
+	victory_panel.visible = false
 	center_pile.clear()
 	_set_empty_center_pile()
 
@@ -479,6 +517,7 @@ func _handle_center_pile_tap(player_index: int) -> void:
 	_punish_false_tap(player_index)
 
 func _punish_false_tap(player_index: int) -> void:
+	_play_false_tap_sound()
 	pending_penalty_owner = -1
 	round_result_timer.stop()
 	var distributed_count: int = 0
@@ -679,6 +718,198 @@ func _on_next_round_pressed() -> void:
 	pending_penalty_owner = -1
 	_begin_turn()
 
+func _on_play_again_pressed() -> void:
+	victory_panel.visible = false
+	_start_game()
+
+func _on_exit_match_pressed() -> void:
+	cpu_timer.stop()
+	round_result_timer.stop()
+	tap_timer.stop()
+	game_finished = true
+	exit_match_button.visible = false
+	victory_panel.visible = false
+	round_result_panel.visible = false
+	game_panel.visible = false
+	setup_panel.visible = false
+	menu_panel.visible = true
+
+func _style_main_menu() -> void:
+	menu_title_label.add_theme_color_override("font_color", Color("#f4cf84"))
+	menu_title_label.add_theme_font_size_override("font_size", 74)
+	menu_title_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.62))
+	menu_title_label.add_theme_constant_override("shadow_offset_x", 3)
+	menu_title_label.add_theme_constant_override("shadow_offset_y", 4)
+
+	_style_main_menu_button(play_button, Color("#0f5a3f"), Color("#1d7f5a"))
+	_style_main_menu_button(help_button, Color("#6a1e2b"), Color("#8d2b3c"))
+	_style_main_menu_button(exit_button, Color("#1b1b1f"), Color("#2a2a31"))
+
+func _style_main_menu_button(button: Button, base_color: Color, hover_color: Color) -> void:
+	var normal_style: StyleBoxFlat = StyleBoxFlat.new()
+	normal_style.bg_color = base_color
+	normal_style.border_color = Color("#f4cf84")
+	normal_style.border_width_left = 4
+	normal_style.border_width_top = 4
+	normal_style.border_width_right = 4
+	normal_style.border_width_bottom = 4
+	normal_style.corner_radius_top_left = 26
+	normal_style.corner_radius_top_right = 26
+	normal_style.corner_radius_bottom_left = 26
+	normal_style.corner_radius_bottom_right = 26
+	normal_style.content_margin_left = 14
+	normal_style.content_margin_right = 14
+	normal_style.content_margin_top = 8
+	normal_style.content_margin_bottom = 8
+	normal_style.shadow_size = 10
+	normal_style.shadow_color = Color(0.0, 0.0, 0.0, 0.34)
+	button.add_theme_stylebox_override("normal", normal_style)
+
+	var hover_style: StyleBoxFlat = normal_style.duplicate() as StyleBoxFlat
+	hover_style.bg_color = hover_color
+	button.add_theme_stylebox_override("hover", hover_style)
+
+	var pressed_style: StyleBoxFlat = normal_style.duplicate() as StyleBoxFlat
+	pressed_style.bg_color = base_color.darkened(0.24)
+	pressed_style.shadow_size = 4
+	button.add_theme_stylebox_override("pressed", pressed_style)
+
+	var focus_style: StyleBoxFlat = hover_style.duplicate() as StyleBoxFlat
+	focus_style.border_color = Color("#ffe8b1")
+	focus_style.border_width_left = 5
+	focus_style.border_width_top = 5
+	focus_style.border_width_right = 5
+	focus_style.border_width_bottom = 5
+	button.add_theme_stylebox_override("focus", focus_style)
+
+	button.add_theme_color_override("font_color", Color("#fff4d8"))
+	button.add_theme_color_override("font_hover_color", Color("#ffffff"))
+	button.add_theme_color_override("font_pressed_color", Color("#f8dfaf"))
+	button.add_theme_font_size_override("font_size", 40)
+
+func _style_setup_menu() -> void:
+	setup_title_label.add_theme_color_override("font_color", Color("#f4cf84"))
+	setup_title_label.add_theme_font_size_override("font_size", 54)
+	setup_title_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.58))
+	setup_title_label.add_theme_constant_override("shadow_offset_x", 2)
+	setup_title_label.add_theme_constant_override("shadow_offset_y", 3)
+	player_count_label.add_theme_color_override("font_color", Color("#f8e6bf"))
+	player_count_label.add_theme_font_size_override("font_size", 28)
+	player_count_value.add_theme_color_override("font_color", Color("#f4cf84"))
+	player_count_value.add_theme_font_size_override("font_size", 30)
+
+	_style_main_menu_button(start_button, Color("#0f5a3f"), Color("#1d7f5a"))
+	_style_main_menu_button(back_button, Color("#6a1e2b"), Color("#8d2b3c"))
+	_style_main_menu_button(decrease_players_button, Color("#1b1b1f"), Color("#2a2a31"))
+	_style_main_menu_button(increase_players_button, Color("#1b1b1f"), Color("#2a2a31"))
+	decrease_players_button.add_theme_font_size_override("font_size", 34)
+	increase_players_button.add_theme_font_size_override("font_size", 34)
+
+	for i in range(player_rows.size()):
+		var player_label: Label = player_rows[i].get_node("Player%dLabel" % (i + 1))
+		player_label.add_theme_color_override("font_color", Color("#f8e6bf"))
+		player_label.add_theme_font_size_override("font_size", 24)
+
+	for option in player_type_options:
+		_style_main_menu_button(option, Color("#1c3e5f"), Color("#2f5f8c"))
+		option.add_theme_font_size_override("font_size", 24)
+
+	for difficulty in cpu_difficulty_options:
+		_style_main_menu_button(difficulty, Color("#4b3b1c"), Color("#6a5528"))
+		difficulty.add_theme_font_size_override("font_size", 22)
+
+func _on_ui_resized() -> void:
+	_apply_responsive_ui()
+
+func _apply_responsive_ui() -> void:
+	var ui_scale: float = mini(size.x / 480.0, size.y / 800.0)
+	ui_scale = clampf(ui_scale, 0.70, 1.0)
+	var horizontal_margin: int = 24 if size.x >= 420.0 else (12 if size.x >= 320.0 else 6)
+	setup_panel.add_theme_constant_override("margin_left", horizontal_margin)
+	setup_panel.add_theme_constant_override("margin_right", horizontal_margin)
+	setup_panel.add_theme_constant_override("margin_top", horizontal_margin)
+	setup_panel.add_theme_constant_override("margin_bottom", horizontal_margin)
+	var rows_height: float = clampf(size.y - 300.0, 260.0, 440.0)
+	player_rows_scroll.custom_minimum_size = Vector2(0.0, rows_height)
+	player_rows_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	setup_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	setup_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	setup_content.custom_minimum_size.x = maxf(0.0, size.x - float(horizontal_margin * 2))
+
+	menu_buttons_container.add_theme_constant_override("separation", int(round(20.0 * ui_scale)))
+	menu_title_label.add_theme_font_size_override(
+		"font_size",
+		int(round(clampf(74.0 * ui_scale, 38.0, 62.0)))
+	)
+	menu_title_label.custom_minimum_size.x = maxf(0.0, size.x - 48.0)
+	var menu_button_size: Vector2 = Vector2(220, 66) * ui_scale
+	play_button.custom_minimum_size = menu_button_size
+	help_button.custom_minimum_size = menu_button_size
+	exit_button.custom_minimum_size = menu_button_size
+	play_button.add_theme_font_size_override("font_size", int(round(40.0 * ui_scale)))
+	help_button.add_theme_font_size_override("font_size", int(round(40.0 * ui_scale)))
+	exit_button.add_theme_font_size_override("font_size", int(round(40.0 * ui_scale)))
+
+	setup_content.add_theme_constant_override("separation", int(round(16.0 * ui_scale)))
+	setup_title_label.add_theme_font_size_override(
+		"font_size",
+		int(round(clampf(54.0 * ui_scale, 32.0, 48.0)))
+	)
+	setup_title_label.custom_minimum_size.x = maxf(0.0, size.x - float(horizontal_margin * 2))
+	player_count_label.add_theme_font_size_override("font_size", int(round(28.0 * ui_scale)))
+	player_count_value.add_theme_font_size_override("font_size", int(round(30.0 * ui_scale)))
+	player_count_row.columns = 4 if size.x >= 360.0 else 2
+	player_count_row.add_theme_constant_override(
+		"h_separation",
+		int(round(12.0 * ui_scale))
+	)
+	setup_actions.columns = 2
+	setup_actions.add_theme_constant_override(
+		"h_separation",
+		int(round(12.0 * ui_scale))
+	)
+
+	var small_square: Vector2 = Vector2(48, 48) * ui_scale
+	decrease_players_button.custom_minimum_size = small_square
+	increase_players_button.custom_minimum_size = small_square
+	decrease_players_button.add_theme_font_size_override("font_size", int(round(34.0 * ui_scale)))
+	increase_players_button.add_theme_font_size_override("font_size", int(round(34.0 * ui_scale)))
+
+	var action_width: float = clampf((size.x - float(horizontal_margin * 2) - 12.0) * 0.5, 96.0, 140.0)
+	back_button.custom_minimum_size = Vector2(action_width, 56.0 * ui_scale)
+	start_button.custom_minimum_size = Vector2(action_width, 56.0 * ui_scale)
+	back_button.add_theme_font_size_override("font_size", int(round(40.0 * ui_scale)))
+	start_button.add_theme_font_size_override("font_size", int(round(40.0 * ui_scale)))
+
+	var available_width: float = maxf(220.0, size.x - float(horizontal_margin * 2))
+	var label_width: float = 72.0 if size.x >= 420.0 else 64.0
+	var separations_width: float = 24.0
+	var option_width: float = clampf(
+		(available_width - label_width - separations_width) * 0.5,
+		80.0,
+		140.0
+	)
+	for row in player_rows:
+		row.columns = 3
+		row.add_theme_constant_override("h_separation", int(round(12.0 * ui_scale)))
+		row.add_theme_constant_override("v_separation", int(round(8.0 * ui_scale)))
+
+	for i in range(player_rows.size()):
+		var player_label: Label = player_rows[i].get_node("Player%dLabel" % (i + 1))
+		player_label.add_theme_font_size_override("font_size", int(round(24.0 * ui_scale)))
+		player_label.custom_minimum_size.x = label_width
+		player_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	for option in player_type_options:
+		option.custom_minimum_size = Vector2(option_width, 48.0)
+		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option.add_theme_font_size_override("font_size", int(round(24.0 * ui_scale)))
+
+	for difficulty in cpu_difficulty_options:
+		difficulty.custom_minimum_size = Vector2(option_width, 48.0)
+		difficulty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		difficulty.add_theme_font_size_override("font_size", int(round(22.0 * ui_scale)))
+
 func _next_active_index(from_index: int) -> int:
 	var index: int = (from_index + 1) % player_count
 	var attempts: int = 0
@@ -705,11 +936,22 @@ func _check_winner() -> bool:
 		game_finished = true
 		cpu_timer.stop()
 		tap_timer.stop()
+		round_result_timer.stop()
+		exit_match_button.visible = false
+		round_result_panel.visible = false
+		center_card.visible = false
+		center_placeholder.visible = false
 		if winner_index >= 0:
 			turn_label.text = "Ha guanyat el jugador %d" % (winner_index + 1)
 			status_label.text = "El Jugador %d es queda amb totes les cartes." % (winner_index + 1)
-			if winner_index < player_types.size() and player_types[winner_index] == "Humà":
-				_play_victory_sound()
+			victory_label.text = "El jugador %d s’emporta totes les cartes!\n%s" % [
+				winner_index + 1,
+				"Felicitats!" if player_types[winner_index] == "Humà" else "",
+			]
+		else:
+			victory_label.text = "No queda cap jugador actiu."
+		_play_victory_sound()
+		victory_panel.visible = true
 		_update_game_ui()
 		return true
 	return false
@@ -757,6 +999,25 @@ func _play_victory_sound() -> void:
 		var tone: float = sin(TAU * frequency * note_time)
 		var overtone: float = sin(TAU * frequency * 2.0 * note_time) * 0.25
 		var sample: float = (tone + overtone) * envelope * 0.32
+		playback.push_frame(Vector2(sample, sample))
+
+func _play_false_tap_sound() -> void:
+	false_tap_sound_player.play()
+	var playback: AudioStreamGeneratorPlayback = false_tap_sound_player.get_stream_playback()
+	if playback == null:
+		return
+
+	var mix_rate: float = 22050.0
+	var sample_count: int = int(mix_rate * 0.45)
+	for i in range(sample_count):
+		var time: float = float(i) / mix_rate
+		var progress: float = time / 0.45
+		var frequency: float = lerp(260.0, 145.0, progress)
+		var envelope: float = min(time * 30.0, 1.0)
+		envelope *= max(1.0 - progress, 0.0)
+		var tone: float = sin(TAU * frequency * time)
+		var harshness: float = sin(TAU * 65.0 * time) * 0.20
+		var sample: float = (tone + harshness) * envelope * 0.38
 		playback.push_frame(Vector2(sample, sample))
 
 func _update_player_pile_panels() -> void:
