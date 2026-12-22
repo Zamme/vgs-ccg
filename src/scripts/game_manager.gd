@@ -78,6 +78,20 @@ var pending_penalty_owner: int = -1
 var victory_sound_player: AudioStreamPlayer
 var false_tap_sound_player: AudioStreamPlayer
 
+var online_socket: WebSocketPeer
+var online_connected: bool = false
+var online_mode: bool = false
+var online_lobby_panel: MarginContainer
+var online_name_edit: LineEdit
+var online_code_edit: LineEdit
+var online_status_label: Label
+var online_start_button: Button
+var online_ready_button: Button
+var online_room_code_label: Label
+var online_seat: int = -1
+var online_host_seat: int = -1
+var online_in_room: bool = false
+
 var suit_names: Array[String] = ["bastos", "copes", "espases", "oros"]
 var card_back_texture: Texture2D
 var card_sound_player: AudioStreamPlayer
@@ -198,6 +212,256 @@ func _ready() -> void:
 
 	if OS.has_feature("web"):
 		exit_button.visible = false
+
+	_create_online_ui()
+
+func _process(_delta: float) -> void:
+	if online_socket == null:
+		return
+	online_socket.poll()
+	var state: WebSocketPeer.State = online_socket.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN:
+		if not online_connected:
+			online_connected = true
+			online_status_label.text = "Connectat."
+		while online_socket.get_available_packet_count() > 0:
+			var packet: PackedByteArray = online_socket.get_packet()
+			var message: Variant = JSON.parse_string(packet.get_string_from_utf8())
+			if message is Dictionary:
+				_apply_online_message(message)
+	elif state == WebSocketPeer.STATE_CLOSING:
+		return
+	elif state == WebSocketPeer.STATE_CLOSED:
+		if online_connected:
+			online_connected = false
+			online_status_label.text = "Desconnectat del servidor."
+
+func _create_online_ui() -> void:
+	var online_button: Button = Button.new()
+	online_button.text = "Multijugador en línia"
+	online_button.custom_minimum_size = Vector2(240, 72)
+	online_button.tooltip_text = "Crear o unir-se a una partida en línia"
+	online_button.pressed.connect(_on_online_menu_pressed)
+	menu_buttons_container.add_child(online_button)
+	_style_main_menu_button(online_button, Color("#6d4bb1"), Color("#8564c4"))
+
+	online_lobby_panel = MarginContainer.new()
+	online_lobby_panel.visible = false
+	online_lobby_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(online_lobby_panel)
+
+	var center: CenterContainer = CenterContainer.new()
+	online_lobby_panel.add_child(center)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.custom_minimum_size = Vector2(360, 0)
+	content.add_theme_constant_override("separation", 12)
+	center.add_child(content)
+
+	var title: Label = Label.new()
+	title.text = "Multijugador en línia"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 30)
+	content.add_child(title)
+
+	online_name_edit = LineEdit.new()
+	online_name_edit.placeholder_text = "Nom del jugador"
+	online_name_edit.max_length = 24
+	online_name_edit.text = "Jugador"
+	content.add_child(online_name_edit)
+
+	var create_button: Button = Button.new()
+	create_button.text = "Crear sala"
+	create_button.pressed.connect(_on_online_create_pressed)
+	content.add_child(create_button)
+
+	online_code_edit = LineEdit.new()
+	online_code_edit.placeholder_text = "Codi de 6 caràcters"
+	online_code_edit.max_length = 6
+	content.add_child(online_code_edit)
+
+	var join_button: Button = Button.new()
+	join_button.text = "Unir-se"
+	join_button.pressed.connect(_on_online_join_pressed)
+	content.add_child(join_button)
+
+	online_room_code_label = Label.new()
+	online_room_code_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(online_room_code_label)
+
+	online_status_label = Label.new()
+	online_status_label.text = ""
+	online_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	online_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(online_status_label)
+
+	var ready_row: HBoxContainer = HBoxContainer.new()
+	ready_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(ready_row)
+
+	online_ready_button = Button.new()
+	online_ready_button.text = "Preparat"
+	online_ready_button.pressed.connect(_on_online_ready_pressed)
+	ready_row.add_child(online_ready_button)
+
+	online_start_button = Button.new()
+	online_start_button.text = "Començar"
+	online_start_button.pressed.connect(_on_online_start_pressed)
+	ready_row.add_child(online_start_button)
+
+	var lobby_back_button: Button = Button.new()
+	lobby_back_button.text = "Tornar"
+	lobby_back_button.pressed.connect(_on_online_back_pressed)
+	content.add_child(lobby_back_button)
+
+	online_ready_button.visible = false
+	online_start_button.visible = false
+
+func _online_server_url() -> String:
+	var url: String = str(ProjectSettings.get_setting("multiplayer/websocket_url", "ws://localhost:8080"))
+	if url.is_empty():
+		url = "ws://localhost:8080"
+	return url
+
+func _connect_online() -> void:
+	if online_socket != null and online_connected:
+		return
+	online_socket = WebSocketPeer.new()
+	online_status_label.text = "Connectant..."
+	var error: Error = online_socket.connect_to_url(_online_server_url())
+	if error != OK:
+		online_status_label.text = "No s'ha pogut connectar."
+
+func _send_online(action: Dictionary) -> void:
+	if online_socket == null or not online_connected:
+		_connect_online()
+		await get_tree().create_timer(0.25).timeout
+	if online_socket == null or not online_connected:
+		online_status_label.text = "El servidor no està disponible."
+		return
+	var packet: String = JSON.stringify(action)
+	online_socket.send_text(packet)
+
+func _on_online_menu_pressed() -> void:
+	menu_panel.visible = false
+	setup_panel.visible = false
+	online_lobby_panel.visible = true
+	online_mode = true
+	online_status_label.text = ""
+	_connect_online()
+
+func _on_online_create_pressed() -> void:
+	await _send_online({"action": "create", "name": online_name_edit.text})
+
+func _on_online_join_pressed() -> void:
+	if online_code_edit.text.strip_edges().is_empty():
+		online_status_label.text = "Introdueix el codi de la sala."
+		return
+	await _send_online({
+		"action": "join",
+		"name": online_name_edit.text,
+		"code": online_code_edit.text,
+	})
+
+func _on_online_ready_pressed() -> void:
+	await _send_online({"action": "ready"})
+
+func _on_online_start_pressed() -> void:
+	await _send_online({"action": "start"})
+
+func _on_online_back_pressed() -> void:
+	if online_in_room:
+		await _send_online({"action": "leave"})
+	online_in_room = false
+	online_mode = false
+	online_lobby_panel.visible = false
+	menu_panel.visible = true
+
+func _apply_online_message(message: Dictionary) -> void:
+	if message.get("type") == "error":
+		online_status_label.text = str(message.get("message", "Error desconegut"))
+		return
+	if message.get("type") != "snapshot":
+		return
+
+	online_in_room = true
+	online_seat = int(message.get("seat", -1))
+	online_host_seat = int(message.get("host_seat", -1))
+	var phase: String = str(message.get("phase", "lobby"))
+	var code: String = str(message.get("code", ""))
+	online_room_code_label.text = "Sala: %s" % code
+
+	if phase == "lobby":
+		online_ready_button.visible = true
+		online_start_button.visible = online_seat == online_host_seat
+		game_panel.visible = false
+		online_lobby_panel.visible = true
+		var lobby_text: Array[String] = []
+		for player_value in message.get("players", []):
+			if player_value is Dictionary:
+				var player: Dictionary = player_value
+				lobby_text.append("%s%s" % [
+					str(player.get("name", "Jugador")),
+					" (preparat)" if bool(player.get("ready", false)) else "",
+				])
+		online_status_label.text = "\n".join(lobby_text)
+		return
+
+	online_lobby_panel.visible = false
+	game_panel.visible = true
+	exit_match_button.visible = true
+	player_count = int(message.get("players", []).size())
+	player_types.clear()
+	cpu_difficulties.clear()
+	player_piles.clear()
+	player_active.clear()
+	for i in range(player_count):
+		player_types.append("Humà")
+		cpu_difficulties.append("Normal")
+		player_piles.append([])
+		player_active.append(true)
+
+	var count_index: int = 0
+	for player_value in message.get("players", []):
+		if player_value is Dictionary:
+			var player: Dictionary = player_value
+			var seat: int = int(player.get("seat", count_index))
+			var count: int = int(player.get("count", 0))
+			player_active[seat] = bool(player.get("active", true))
+			player_piles[seat].resize(count)
+			player_pile_labels[seat].text = str(player.get("name", "Jugador"))
+			count_index += 1
+
+	active_index = int(message.get("active_index", 0))
+	in_penalty = bool(message.get("in_penalty", false))
+	penalty_owner = int(message.get("penalty_owner", -1))
+	penalty_remaining = int(message.get("penalty_remaining", 0))
+	tapet_active = bool(message.get("tapet", false))
+	center_pile.clear()
+	var center_card_value: Variant = message.get("center_card")
+	if center_card_value is Dictionary:
+		center_pile.append(center_card_value)
+		center_card.texture = _card_texture(center_card_value)
+		center_placeholder.visible = false
+	else:
+		_set_empty_center_pile()
+
+	_update_game_ui()
+	_update_player_pile_panels()
+
+	if phase == "round_result":
+		round_result_panel.visible = true
+		round_result_title.text = "TAPET!" if str(message.get("round_kind", "")) == "valid" else "Ronda"
+		round_result_label.text = str(message.get("round_message", ""))
+		next_round_button.text = "Següent ronda"
+	elif phase == "victory":
+		round_result_panel.visible = false
+		victory_panel.visible = true
+		var winner: int = int(message.get("winner", -1))
+		victory_label.text = "Ha guanyat el jugador %d." % (winner + 1)
+	else:
+		round_result_panel.visible = false
+		victory_panel.visible = false
+		status_label.text = "TAPET!" if tapet_active else "Tira una carta."
 
 func _on_play_pressed() -> void:
 	menu_panel.visible = false
@@ -403,6 +667,10 @@ func _on_player_pile_gui_input(event: InputEvent, player_index: int) -> void:
 		return
 	if pending_round_owner >= 0:
 		return
+	if online_mode:
+		if online_seat == player_index:
+			_send_online({"action": "play"})
+		return
 	_play_top_card()
 
 func _on_cpu_timer_timeout() -> void:
@@ -432,6 +700,9 @@ func _on_center_pile_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if game_finished or pending_round_owner >= 0:
+		return
+	if online_mode:
+		_send_online({"action": "tap"})
 		return
 
 	var human_index: int = -1
@@ -695,6 +966,10 @@ func _show_round_result(owner: int, collected_count: int) -> void:
 	round_result_panel.visible = true
 
 func _on_next_round_pressed() -> void:
+	if online_mode:
+		_send_online({"action": "next"})
+		round_result_panel.visible = false
+		return
 	round_result_panel.visible = false
 	next_round_button.text = ""
 	if pending_false_tap:
@@ -725,9 +1000,16 @@ func _on_next_round_pressed() -> void:
 
 func _on_play_again_pressed() -> void:
 	victory_panel.visible = false
+	if online_mode:
+		_send_online({"action": "start"})
+		return
 	_start_game()
 
 func _on_exit_match_pressed() -> void:
+	if online_mode:
+		_send_online({"action": "leave"})
+		online_in_room = false
+		online_mode = false
 	cpu_timer.stop()
 	round_result_timer.stop()
 	tap_timer.stop()

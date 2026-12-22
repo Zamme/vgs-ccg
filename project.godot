@@ -28,6 +28,10 @@ window/stretch/aspect="expand"
 
 common/auto_focus_strategy=1
 
+[multiplayer]
+
+websocket_url="ws://localhost:8080"
+
 [input_devices]
 
 joypads/ignore_joypad_on_unfocused_application=true

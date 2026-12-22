@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: tapet-multiplayer
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    plan: free
