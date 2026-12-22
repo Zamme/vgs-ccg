@@ -5,7 +5,11 @@ class_name GameManager extends Control
 @onready var exit_button: Button = $SafeMargin/CenterContainer/MenuButtons/ExitButton
 @onready var menu_title_label: Label = $SafeMargin/CenterContainer/MenuButtons/MenuTitle
 @onready var menu_buttons_container: VBoxContainer = $SafeMargin/CenterContainer/MenuButtons
-@onready var help_dialog: AcceptDialog = $HelpDialog
+@onready var help_panel: MarginContainer = $HelpPanel
+@onready var help_card: PanelContainer = $HelpPanel/HelpCenter/HelpCard
+@onready var help_title: Label = $HelpPanel/HelpCenter/HelpCard/HelpContent/HelpTitle
+@onready var help_text: RichTextLabel = $HelpPanel/HelpCenter/HelpCard/HelpContent/HelpScroll/HelpText
+@onready var help_close_button: Button = $HelpPanel/HelpCenter/HelpCard/HelpContent/HelpCloseButton
 @onready var menu_panel: CenterContainer = $SafeMargin/CenterContainer
 @onready var setup_panel: MarginContainer = $SetupPanel
 @onready var setup_content: VBoxContainer = $SetupPanel/CenterContainer/SetupContent
@@ -82,6 +86,7 @@ func _ready() -> void:
 	play_button.pressed.connect(_on_play_pressed)
 	help_button.pressed.connect(_on_help_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)
+	help_close_button.pressed.connect(_on_help_close_pressed)
 	decrease_players_button.pressed.connect(_on_decrease_players_pressed)
 	increase_players_button.pressed.connect(_on_increase_players_pressed)
 	back_button.pressed.connect(_on_setup_back_pressed)
@@ -160,6 +165,7 @@ func _ready() -> void:
 	victory_card.add_theme_stylebox_override("panel", result_style)
 	victory_title.add_theme_color_override("font_color", Color("#222222"))
 	victory_label.add_theme_color_override("font_color", Color("#222222"))
+	_style_help_panel()
 	_style_main_menu()
 
 	for i in range(4):
@@ -192,7 +198,6 @@ func _ready() -> void:
 
 	if OS.has_feature("web"):
 		exit_button.visible = false
-		help_dialog.dialog_text = "Benvingut/da al Tapet!\n\n- Es reparteixen totes les cartes.\n- Cada jugador tira per torn la carta superior del seu piló.\n- El 10 obliga a tirar 1 carta especial.\n- L'11 obliga a tirar-ne 2, el 12 a 3 i l'1 a 4.\n- Les cartes especials són el 10, 11, 12 i 1.\n- Si no se supera la penalització, el jugador que la va fer s'emporta la taula.\n- Guanya qui es queda amb totes les cartes."
 
 func _on_play_pressed() -> void:
 	menu_panel.visible = false
@@ -508,7 +513,7 @@ func _handle_center_pile_tap(player_index: int) -> void:
 		]
 		if player_types[player_index] == "Humà":
 			_play_victory_sound()
-		next_round_button.text = "Següent ronda"
+		next_round_button.text = ""
 		center_card.visible = false
 		center_placeholder.visible = false
 		round_result_panel.visible = true
@@ -545,7 +550,7 @@ func _punish_false_tap(player_index: int) -> void:
 		player_index + 1,
 		distributed_count,
 	]
-	next_round_button.text = "Seguir la ronda"
+	next_round_button.text = ""
 	status_label.text = "Tapet fals del jugador %d." % (player_index + 1)
 	center_card.visible = false
 	center_placeholder.visible = false
@@ -677,8 +682,8 @@ func _on_round_result_timer_timeout() -> void:
 func _show_round_result(owner: int, collected_count: int) -> void:
 	cpu_timer.stop()
 	tap_timer.stop()
-	round_result_title.text = "Fi de la ronda"
-	next_round_button.text = "Següent ronda"
+	round_result_title.text = ""
+	next_round_button.text = ""
 	round_result_label.text = "El jugador %d ha guanyat la ronda i s’emporta %d cartes." % [
 		owner + 1,
 		collected_count,
@@ -691,7 +696,7 @@ func _show_round_result(owner: int, collected_count: int) -> void:
 
 func _on_next_round_pressed() -> void:
 	round_result_panel.visible = false
-	next_round_button.text = "Següent ronda"
+	next_round_button.text = ""
 	if pending_false_tap:
 		pending_false_tap = false
 		pending_round_owner = -1
@@ -744,6 +749,35 @@ func _style_main_menu() -> void:
 	_style_main_menu_button(play_button, Color("#0f5a3f"), Color("#1d7f5a"))
 	_style_main_menu_button(help_button, Color("#6a1e2b"), Color("#8d2b3c"))
 	_style_main_menu_button(exit_button, Color("#1b1b1f"), Color("#2a2a31"))
+
+func _style_help_panel() -> void:
+	var card_style: StyleBoxFlat = StyleBoxFlat.new()
+	card_style.bg_color = Color("#f7f1df")
+	card_style.border_width_left = 3
+	card_style.border_width_top = 3
+	card_style.border_width_right = 3
+	card_style.border_width_bottom = 3
+	card_style.border_color = Color("#b89b5e")
+	card_style.corner_radius_top_left = 20
+	card_style.corner_radius_top_right = 20
+	card_style.corner_radius_bottom_left = 20
+	card_style.corner_radius_bottom_right = 20
+	card_style.content_margin_left = 24
+	card_style.content_margin_top = 20
+	card_style.content_margin_right = 24
+	card_style.content_margin_bottom = 20
+	card_style.shadow_size = 18
+	card_style.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
+	help_card.add_theme_stylebox_override("panel", card_style)
+
+	help_title.add_theme_color_override("font_color", Color("#6a1e2b"))
+	help_title.add_theme_font_size_override("font_size", 48)
+	help_text.add_theme_color_override("default_color", Color("#30302f"))
+	help_text.add_theme_font_size_override("normal_font_size", 20)
+	help_text.add_theme_font_size_override("bold_font_size", 22)
+
+	_style_main_menu_button(help_close_button, Color("#0f5a3f"), Color("#1d7f5a"))
+	help_close_button.add_theme_font_size_override("font_size", 24)
 
 func _style_main_menu_button(button: Button, base_color: Color, hover_color: Color) -> void:
 	var normal_style: StyleBoxFlat = StyleBoxFlat.new()
@@ -825,6 +859,25 @@ func _apply_responsive_ui() -> void:
 	var ui_scale: float = mini(size.x / 480.0, size.y / 800.0)
 	ui_scale = clampf(ui_scale, 0.70, 1.0)
 	var horizontal_margin: int = 24 if size.x >= 420.0 else (12 if size.x >= 320.0 else 6)
+	help_panel.add_theme_constant_override("margin_left", horizontal_margin)
+	help_panel.add_theme_constant_override("margin_right", horizontal_margin)
+	help_panel.add_theme_constant_override("margin_top", horizontal_margin)
+	help_panel.add_theme_constant_override("margin_bottom", horizontal_margin)
+	var help_width: float = maxf(280.0, size.x - float(horizontal_margin * 2))
+	var help_scroll_height: float = clampf(size.y - 300.0, 220.0, 500.0)
+	help_card.custom_minimum_size = Vector2(help_width, help_scroll_height + 140.0)
+	help_card.get_node("HelpContent/HelpScroll").custom_minimum_size = Vector2(
+		maxf(240.0, help_width - 48.0),
+		help_scroll_height
+	)
+	help_title.add_theme_font_size_override(
+		"font_size",
+		int(round(clampf(48.0 * ui_scale, 34.0, 44.0)))
+	)
+	help_text.add_theme_font_size_override(
+		"normal_font_size",
+		int(round(clampf(20.0 * ui_scale, 15.0, 20.0)))
+	)
 	setup_panel.add_theme_constant_override("margin_left", horizontal_margin)
 	setup_panel.add_theme_constant_override("margin_right", horizontal_margin)
 	setup_panel.add_theme_constant_override("margin_top", horizontal_margin)
@@ -1115,7 +1168,10 @@ func _update_game_ui() -> void:
 	player_counts.visible = false
 
 func _on_help_pressed() -> void:
-	help_dialog.popup_centered()
+	help_panel.visible = true
+
+func _on_help_close_pressed() -> void:
+	help_panel.visible = false
 
 func _on_exit_pressed() -> void:
 	get_tree().quit()
