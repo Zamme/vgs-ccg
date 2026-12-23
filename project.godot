@@ -32,6 +32,10 @@ common/auto_focus_strategy=1
 
 joypads/ignore_joypad_on_unfocused_application=true
 
+[multiplayer]
+
+websocket_url="ws://localhost:8080"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
