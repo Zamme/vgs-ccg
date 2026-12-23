@@ -238,11 +238,15 @@ func _process(_delta: float) -> void:
 
 func _create_online_ui() -> void:
 	var online_button: Button = Button.new()
-	online_button.text = "Multijugador en línia"
+	online_button.text = ""
+	online_button.icon = load("res://assets/icons/online_button.png")
+	online_button.expand_icon = true
+	online_button.icon_alignment = 1
 	online_button.custom_minimum_size = Vector2(240, 72)
 	online_button.tooltip_text = "Crear o unir-se a una partida en línia"
 	online_button.pressed.connect(_on_online_menu_pressed)
 	menu_buttons_container.add_child(online_button)
+	menu_buttons_container.move_child(online_button, 2)
 	_style_main_menu_button(online_button, Color("#6d4bb1"), Color("#8564c4"))
 
 	online_lobby_panel = MarginContainer.new()
